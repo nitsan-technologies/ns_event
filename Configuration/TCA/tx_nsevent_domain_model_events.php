@@ -34,7 +34,7 @@ if ($typo3VersionArray['version_main'] >= 14) {
        'config' => [
                 'maxitems' => 1,
                 'type' => 'file',
-                'allowed' => 'jpg,jpeg,png,webp,gif,svg',
+                'allowed' => 'jpg,jpeg,png,webp,gif',
        ],
         'behaviour' => [
             'allowLanguageSynchronization' => true,
@@ -82,7 +82,7 @@ if ($typo3VersionArray['version_main'] >= 14) {
        'config' => [
                 'maxitems' => 1,
                 'type' => 'file',
-                'allowed' => 'jpg,jpeg,png,webp,gif,svg',
+                'allowed' => 'jpg,jpeg,png,webp,gif',
        ],
         'behaviour' => [
             'allowLanguageSynchronization' => true,

@@ -15,7 +15,7 @@
          
           <f:if condition="{events.teaser}">
             <div class="event--additionaldetails--description">
-              <f:format.html>{events.teaser}</f:format.html>
+              {events.teaser -> f:format.nl2br()}
             </div>
           </f:if>
           <f:if condition="{events.description}">

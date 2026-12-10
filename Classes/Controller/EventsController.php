@@ -44,7 +44,7 @@ class EventsController extends ActionController
         $data = $this->getCurrentContentObjectData();
         $response = $this->request->getQueryParams()['tx_nsevent_pi1'] ?? [];
         if (!empty($response['currentPage'])) {
-            $currentPage = (int)$response['currentPage'];
+            $currentPage = max(1, (int)$response['currentPage']);
         }
         $pluginUid = (int)($response['pluginUid'] ?? 0);
         $contentUid = (int)($data['uid'] ?? 0);

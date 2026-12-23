@@ -6,6 +6,7 @@ namespace NITSAN\NsEvent\Controller;
 
 use Doctrine\DBAL\Exception;
 use NITSAN\NsEvent\Domain\Repository\EventsRepository;
+use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
@@ -44,7 +45,7 @@ class EventsController extends ActionController
         $data = $this->getCurrentContentObjectData();
         $response = $this->request->getQueryParams()['tx_nsevent_pi1'] ?? [];
         if (!empty($response['currentPage'])) {
-            $currentPage = max(1, (int)$response['currentPage']);
+            $currentPage = $this->normalizeCurrentPage($response['currentPage']);
         }
         $pluginUid = (int)($response['pluginUid'] ?? 0);
         $contentUid = (int)($data['uid'] ?? 0);
@@ -52,11 +53,12 @@ class EventsController extends ActionController
             $currentPage = 1;
         }
 
-        $offset = ($currentPage - 1) * $itemsPerPage;
         $pluginSettings = $this->getPluginSettings();
         $allEvents = $this->eventsRepository->fetchData(null, null, $pluginSettings);
-        $events = $this->eventsRepository->fetchData($offset, $itemsPerPage, $pluginSettings);
         $countEvents = count($allEvents);
+        $currentPage = $this->clampCurrentPage($currentPage, $countEvents, $itemsPerPage);
+        $offset = $this->calculateListOffset($currentPage, $itemsPerPage);
+        $events = $this->eventsRepository->fetchData($offset, $itemsPerPage, $pluginSettings);
 
         $this->initiatePagination($countEvents, $itemsPerPage, $currentPage);
 
@@ -68,6 +70,48 @@ class EventsController extends ActionController
             ]
         );
         return $this->htmlResponse();
+    }
+
+    /**
+     * Accept only a real page number. Invalid or overflowing values stay on page 1,
+     * matching the existing handling of currentPage=0 / abc / negative values.
+     */
+    private function normalizeCurrentPage(mixed $requestedPage): int
+    {
+        if (!MathUtility::canBeInterpretedAsInteger($requestedPage)) {
+            return 1;
+        }
+
+        return max(1, (int)$requestedPage);
+    }
+
+    /**
+     * Keep currentPage inside [1, totalPage] once the event count is known.
+     * Pages beyond the last page fall back to the last valid page.
+     */
+    private function clampCurrentPage(int $currentPage, int $countEvents, int $itemsPerPage): int
+    {
+        $totalPage = max(1, (int)ceil($countEvents / max(1, $itemsPerPage)));
+
+        return min(max(1, $currentPage), $totalPage);
+    }
+
+    /**
+     * Keep the offset a non-negative int so Extbase Query::setOffset() cannot fail.
+     * An unreachable page uses the largest safe offset and still yields an empty list.
+     */
+    private function calculateListOffset(int $currentPage, int $itemsPerPage): int
+    {
+        if ($currentPage <= 1) {
+            return 0;
+        }
+
+        $pageIndex = $currentPage - 1;
+        if ($itemsPerPage < 1 || $pageIndex > intdiv(PHP_INT_MAX, $itemsPerPage)) {
+            return PHP_INT_MAX;
+        }
+
+        return $pageIndex * $itemsPerPage;
     }
 
     /**
@@ -87,7 +131,9 @@ class EventsController extends ActionController
         $indexMin = max(1, $currentPage - 5);
         $indexMax = min($totalPage, $currentPage + 3);
 
-        $pages = range($indexMin, $indexMax);
+        // range() builds a descending array when $indexMin > $indexMax. A far-out
+        // currentPage would otherwise allocate millions of page numbers and exhaust memory.
+        $pages = ($indexMin <= $indexMax) ? range((int)$indexMin, (int)$indexMax) : [];
 
         $this->view->assignMultiple([
             'totalpage' => $totalPage,

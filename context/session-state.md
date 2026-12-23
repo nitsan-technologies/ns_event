@@ -1,5 +1,12 @@
 # ns_event — Session state
 
+## 2026-12-23 — List pagination robustness
+
+- Branch `bugfix/ns_event`. `EventsController::listAction()` accepts `currentPage` only as a real
+  integer `>= 1`, then clamps it to `[1, totalPage]` after the event count is known. Overflowing and
+  very large values fall back to a valid page, and `initiatePagination()` no longer calls `range()`
+  on a reverse window. Valid pagination links stay unchanged. See `features/events-plugin.md`.
+
 ## 2026-10-14 — ns_license integration, premium strip, agent context
 
 - Branch `master` (HEAD f5f4ab2). All changes uncommitted.

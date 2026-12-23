@@ -14,8 +14,14 @@
 ## List View (`nsevent_pi1`, `EventsController::listAction()`)
 
 - Reads `settings.recordsPerPage` from the FlexForm, current page from `tx_nsevent_pi1[currentPage]`.
+- `currentPage` is accepted only as a real integer `>= 1`. Invalid, non-integer or overflowing values
+  (`abc`, `1.5`, `9999999999999999999`) fall back to page 1.
+- After the event count is known, `currentPage` is clamped to `[1, totalPage]`. Pages past the last
+  page, including very large values such as `100000000`, fall back to the last valid page.
 - Loads all events of the storage page twice: once to count, once with offset/limit for the page.
+  The offset is kept a non-negative `int` so Extbase `setOffset()` cannot throw.
 - Pagination (`initiatePagination()`): `totalpage`, `previous`, `next`, a page window of current −5 … +3.
+  `range()` runs only when that window is ascending, so an out-of-range page cannot exhaust memory.
   Rendered by `Partials/Events/ArrayPagination.html` with `f:uri.action` links (`currentPage`, `pluginUid`).
 - Each row (`Row/RowView.html`): poster image (or `Images/noimage.png`), start date badge, title,
   start–end date, "Show more" button. All links go to `settings.detailPageId` with `tx_nsevent_pi1[events]`.
